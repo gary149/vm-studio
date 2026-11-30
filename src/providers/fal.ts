@@ -236,6 +236,21 @@ function getIdeogram45ImageSize(
   return { width, height };
 }
 
+// Map aspect ratio to an Ideogram 4.6 size. Any size works as long as both
+// edges are multiples of 32 and at most 4096, so 1K/2K/4K snap the long-edge
+// dimensions to that grid. "auto" lets the model frame text-to-image and keeps
+// the source framing on /edit.
+function getIdeogram46ImageSize(
+  aspectRatio: AspectRatio,
+  imageSize: ImageSize,
+): string | { width: number; height: number } {
+  if (aspectRatio === "auto") return "auto";
+
+  const { width, height } = getZImageDimensions(aspectRatio, imageSize);
+  const snap = (n: number) => Math.min(4096, Math.max(256, Math.round(n / 32) * 32));
+  return { width: snap(width), height: snap(height) };
+}
+
 // Map aspect ratio to Krea 2's supported enum values
 // (1:1, 4:3, 3:2, 16:9, 2.35:1, 4:5, 2:3, 9:16); unsupported ratios
 // snap to the closest available value.
@@ -334,7 +349,9 @@ export async function generateWithFal(
     const isMaiImage = modelId.includes("mai-image");
     const isNanoBananaLite = modelId.includes("nano-banana-lite");
     const isIdeogram = modelId.includes("ideogram");
-    const isIdeogram45 = modelId.includes("ideogram/v4.5");
+    // Ideogram 4.5 and 4.6 share endpoints and inputs; only sizing differs.
+    const isIdeogram45Plus = /ideogram\/v4\.[5-9]/.test(modelId);
+    const isIdeogram46 = modelId.includes("ideogram/v4.6");
 
     // The path segment on fal.run is the API slug, which may differ from the
     // internal model id (see getApiModelId).
@@ -347,7 +364,7 @@ export async function generateWithFal(
       endpoint = hasInputImages
         ? `${FAL_BASE_URL}/${apiModelId}/edit`
         : `${FAL_BASE_URL}/${apiModelId}/text-to-image`;
-    } else if (isIdeogram && !isIdeogram45) {
+    } else if (isIdeogram && !isIdeogram45Plus) {
       // Ideogram 4 uses /image-to-image (not /edit) for i2i
       endpoint = hasInputImages
         ? `${FAL_BASE_URL}/${apiModelId}/image-to-image`
@@ -366,18 +383,17 @@ export async function generateWithFal(
     if (hasInputImages) {
       // Ideogram i2i accepts a single image_url, not an image_urls array;
       // reject extra inputs instead of silently dropping them
-      if (isIdeogram && !isIdeogram45 && inputImages.length > 1) {
+      if (isIdeogram && !isIdeogram45Plus && inputImages.length > 1) {
         return {
           success: false,
           error:
             "Ideogram 4 accepts a single input image. Select one layer and try again.",
         };
       }
-      if (isIdeogram45 && inputImages.length > 5) {
+      if (isIdeogram45Plus && inputImages.length > 5) {
         return {
           success: false,
-          error:
-            "Ideogram 4.5 accepts up to 5 input images. Select fewer layers and try again.",
+          error: `Ideogram ${isIdeogram46 ? "4.6" : "4.5"} accepts up to 5 input images. Select fewer layers and try again.`,
         };
       }
       const dataUrls = inputImages.map(
@@ -385,8 +401,8 @@ export async function generateWithFal(
       );
       if (isIdeogram) {
         body.image_url = dataUrls[0];
-        // Ideogram 4.5: the first image is edited, the rest guide the edit
-        if (isIdeogram45 && dataUrls.length > 1) {
+        // Ideogram 4.5+: the first image is edited, the rest guide the edit
+        if (isIdeogram45Plus && dataUrls.length > 1) {
           body.reference_image_urls = dataUrls.slice(1);
         }
       } else {
@@ -448,16 +464,18 @@ export async function generateWithFal(
         aspectRatio || "auto",
         imageSize || "2K",
       );
-    } else if (isIdeogram45) {
-      // Ideogram 4.5: explicit sizes only; no output_format param in the schema
+    } else if (isIdeogram45Plus) {
+      // Ideogram 4.5 / 4.6: explicit sizes; no output_format param in the schema
       body.num_images = 1;
       body.quality = "high";
       body.sync_mode = true;
-      body.image_size = getIdeogram45ImageSize(
-        aspectRatio || "auto",
-        imageSize || "1K",
-        !!hasInputImages,
-      );
+      body.image_size = isIdeogram46
+        ? getIdeogram46ImageSize(aspectRatio || "auto", imageSize || "1K")
+        : getIdeogram45ImageSize(
+            aspectRatio || "auto",
+            imageSize || "1K",
+            !!hasInputImages,
+          );
     } else if (isIdeogram) {
       // Ideogram 4: preset enums (square_hd, landscape_4_3, ...) or custom
       // {width, height}; defaults to jpeg so force png output

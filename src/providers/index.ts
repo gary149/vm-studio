@@ -126,6 +126,13 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         supportedImageSizes: ["1K", "2K"], // Fixed size list, tops out around 4MP
       },
       {
+        id: "ideogram/v4.6",
+        name: "Ideogram 4.6",
+        supportsImageGeneration: true,
+        supportsImageToImage: true, // /edit endpoint, source image + up to 4 references
+        supportedImageSizes: ["1K", "2K", "4K"], // Any multiple of 32, up to 4096 per side
+      },
+      {
         id: "krea/v2/large/text-to-image",
         name: "Krea 2 Large",
         supportsImageGeneration: true,
