@@ -25,6 +25,15 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         supportedImageSizes: ["1K", "2K", "4K"],
       },
       {
+        // Same body as Nano Banana 2.1. Fal also offers an 8K tier; the
+        // plugin's size options stop at 4K.
+        id: "google/nano-banana-3",
+        name: "Nano Banana 3",
+        supportsImageGeneration: true,
+        supportsImageToImage: true,
+        supportedImageSizes: ["1K", "2K", "4K"],
+      },
+      {
         id: "fal-ai/nano-banana-pro",
         name: "Nano Banana Pro",
         supportsImageGeneration: true,
@@ -185,6 +194,13 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         supportedImageSizes: ["1K", "2K", "4K"],
       },
       {
+        id: "google/gemini-nano-banana-3",
+        name: "Nano Banana 3",
+        supportsImageGeneration: true,
+        supportsImageToImage: true,
+        supportedImageSizes: ["1K", "2K", "4K"],
+      },
+      {
         // GA endpoint (replaces "google/gemini-3-pro-image-preview").
         id: "google/gemini-3-pro-image",
         name: "Nano Banana Pro",
@@ -309,6 +325,13 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
       {
         id: "gemini-nano-banana-2.1",
         name: "Nano Banana 2.1",
+        supportsImageGeneration: true,
+        supportsImageToImage: true,
+        supportedImageSizes: ["1K", "2K", "4K"],
+      },
+      {
+        id: "gemini-nano-banana-3",
+        name: "Nano Banana 3",
         supportsImageGeneration: true,
         supportsImageToImage: true,
         supportedImageSizes: ["1K", "2K", "4K"],
